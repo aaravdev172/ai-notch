@@ -11,7 +11,7 @@
 
   .blob { position: absolute; width: 120px; height: 110px; margin: -55px 0 0 -60px; cursor: pointer;
           animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; }
-  .body { position: absolute; inset: 0; background: var(--c); box-shadow: inset -10px -12px 0 rgba(0,0,0,.12);
+  .body { position: absolute; inset: 0; background: var(--c); border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; box-shadow: inset -10px -12px 0 rgba(0,0,0,.12);
           animation: wobble 3s ease-in-out infinite, breathe 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
   .eye { position: absolute; top: 32px; width: 24px; height: 28px; background: #fff; border-radius: 50%;
          overflow: hidden; animation: blink 4s infinite; animation-delay: var(--d); }
