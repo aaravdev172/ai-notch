@@ -4,28 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blob Buddies</title>
-<meta name="claude:search" content="A playful toy where you click anywhere to spawn colorful blob characters with googly eyes. Each blob wobbles, breathes, blinks and follows your cursor with its eyes. Click a blob and it jumps with a happy face and floating hearts. Like a tiny virtual pet or slime creature sandbox.">
+<meta name="claude:search" content="A playful toy where you tap or click anywhere to spawn colorful blob characters with googly eyes. Each blob wobbles, breathes, blinks, hops around on its own and follows your finger or cursor with its eyes. Drag a blob to pick it up and it stretches and looks surprised, then splats when dropped. Tap a blob and it jumps with a happy face and floating hearts. Like a tiny virtual pet or slime creature sandbox.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
-  body { background: #fdf6ec; cursor: crosshair; user-select: none; }
-  #hint { position: fixed; top: 16px; width: 100%; text-align: center; color: #8a7a66; pointer-events: none; }
+  body { background: #fdf6ec; cursor: crosshair; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #hint { position: fixed; top: 16px; width: 100%; text-align: center; color: #8a7a66; pointer-events: none; padding: 0 12px; box-sizing: border-box; }
 
-  .blob { position: absolute; width: 120px; height: 110px; margin: -55px 0 0 -60px; cursor: pointer;
-          animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; }
+  .blob { position: absolute; width: 120px; height: 110px; margin: -55px 0 0 -60px; cursor: grab;
+          animation: pop .5s cubic-bezier(.3,1.6,.5,1) backwards; transition: transform .12s, filter .2s; }
   .body { position: absolute; inset: 0; background: var(--c); border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; box-shadow: inset -10px -12px 0 rgba(0,0,0,.12);
           animation: wobble 3s ease-in-out infinite, breathe 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
   .eye { position: absolute; top: 32px; width: 24px; height: 28px; background: #fff; border-radius: 50%;
-         overflow: hidden; animation: blink 4s infinite; animation-delay: var(--d); }
+         overflow: hidden; animation: blink 4s infinite; animation-delay: var(--d); transition: all .15s; }
   .eye.l { left: 30px; } .eye.r { right: 30px; }
   .pupil { position: absolute; left: 7px; top: 9px; width: 11px; height: 11px; background: #222; border-radius: 50%; }
   .mouth { position: absolute; left: 50%; top: 68px; width: 22px; height: 10px; margin-left: -11px;
-           border: 3px solid #222; border-top: 0; border-radius: 0 0 20px 20px; transition: height .15s; }
+           border: 3px solid #222; border-top: 0; border-radius: 0 0 20px 20px; transition: all .15s; }
   .cheek { position: absolute; top: 62px; width: 14px; height: 8px; background: #ff7a9a; opacity: .5; border-radius: 50%; }
   .cheek.l { left: 18px; } .cheek.r { right: 18px; }
 
+  /* tapped: jump with a big smile */
   .blob.happy .body { animation: wobble 3s ease-in-out infinite, jump .6s cubic-bezier(.3,1.5,.5,1); }
   .blob.happy .mouth { height: 18px; background: #c0394b; }
   .blob.happy .eye { height: 8px; top: 42px; animation: none; }
+
+  /* picked up: surprised face, wiggle, lifted shadow */
+  .blob.held { cursor: grabbing; filter: drop-shadow(0 24px 14px rgba(0,0,0,.18)); }
+  .blob.held .body { animation: wobble .6s linear infinite, wiggle .25s ease-in-out infinite; }
+  .blob.held .eye { width: 28px; height: 32px; top: 26px; animation: none; }
+  .blob.held .mouth { width: 14px; height: 14px; margin-left: -7px; top: 66px; border: 3px solid #222; border-radius: 50%; background: #c0394b; }
+
+  /* dropped, startled, idle hop */
+  .blob.splat .body { animation: wobble 3s ease-in-out infinite, splat .5s ease-out; }
+  .blob.splat .eye { height: 6px; top: 44px; animation: none; }
+  .blob.startle .body { animation: wobble 3s ease-in-out infinite, startle .45s ease-out; }
+  .blob.startle .eye { width: 28px; height: 32px; top: 26px; animation: none; }
+  .blob.hop .body { animation: wobble 3s ease-in-out infinite, hop .7s ease-in-out; }
 
   .heart { position: absolute; font-size: 22px; pointer-events: none; animation: float 1s ease-out forwards; }
 
@@ -43,35 +57,98 @@
     80%  { transform: scale(1.15, .85); }
     100% { transform: none; }
   }
+  @keyframes wiggle { 0%,100% { transform: rotate(-4deg) scale(.95, 1.08); } 50% { transform: rotate(4deg) scale(.95, 1.08); } }
+  @keyframes splat {
+    0%   { transform: scale(1.45, .55); }
+    40%  { transform: scale(.88, 1.15); }
+    70%  { transform: scale(1.08, .93); }
+    100% { transform: none; }
+  }
+  @keyframes startle { 30% { transform: translateY(-22px) scale(.9, 1.12); } 60% { transform: scale(1.1, .9); } }
+  @keyframes hop {
+    20% { transform: scale(1.12, .88); }
+    50% { transform: translateY(-26px) rotate(var(--tilt)) scale(.94, 1.06); }
+    80% { transform: scale(1.08, .92); }
+  }
   @keyframes float { to { transform: translate(var(--x), -80px) scale(1.4); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 </style>
 </head>
 <body>
-<div id="hint">Click anywhere to make a blob. Click a blob to make it happy.</div>
+<div id="hint">Tap anywhere to make a blob. Tap a blob to make it happy, or drag it around.</div>
 <script>
+{
 const colors = ['#7bd389', '#6ec6ff', '#ffb347', '#ff8fab', '#b39ddb', '#ffd54f'];
+let topZ = 1;
+
+// Restart a one-shot animation class on a blob
+function play(b, cls, ms) {
+  b.classList.remove('happy', 'splat', 'startle', 'hop');
+  void b.offsetWidth;
+  b.classList.add(cls);
+  clearTimeout(b.t);
+  b.t = setTimeout(() => b.classList.remove(cls), ms);
+}
 
 function makeBlob(x, y) {
   const b = document.createElement('div');
   b.className = 'blob';
   b.style.left = x + 'px';
   b.style.top = y + 'px';
+  b.style.zIndex = ++topZ;
   b.style.setProperty('--c', colors[Math.floor(Math.random() * colors.length)]);
   b.style.setProperty('--d', (-Math.random() * 4).toFixed(2) + 's'); // so blobs don't blink in sync
   b.innerHTML = `<div class="body">
     <div class="eye l"><div class="pupil"></div></div><div class="eye r"><div class="pupil"></div></div>
     <div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div></div>`;
-  b.addEventListener('click', e => { e.stopPropagation(); cheer(b); });
+  b.addEventListener('click', e => e.stopPropagation()); // don't spawn a new blob on top
+  b.addEventListener('pointerdown', e => grab(b, e));
   document.body.appendChild(b);
 }
 
+function grab(b, e) {
+  e.stopPropagation();
+  b.setPointerCapture(e.pointerId);
+  b.style.zIndex = ++topZ;
+  const sx = e.clientX, sy = e.clientY;
+  const ox = sx - parseFloat(b.style.left), oy = sy - parseFloat(b.style.top);
+  let lastX = sx, moved = false;
+
+  const move = ev => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; // still a tap
+    if (!moved) { moved = true; b.classList.remove('happy', 'splat', 'startle', 'hop'); b.classList.add('held'); }
+    const x = Math.min(Math.max(ev.clientX - ox, 0), innerWidth);
+    const y = Math.min(Math.max(ev.clientY - oy, 0), innerHeight);
+    const tilt = Math.max(-25, Math.min(25, (ev.clientX - lastX) * 2)); // lean into the drag
+    lastX = ev.clientX;
+    b.style.left = x + 'px';
+    b.style.top = y + 'px';
+    b.style.transform = `rotate(${tilt}deg)`;
+  };
+  const up = () => {
+    b.removeEventListener('pointermove', move);
+    b.removeEventListener('pointerup', up);
+    b.removeEventListener('pointercancel', up);
+    b.classList.remove('held');
+    b.style.transform = '';
+    if (moved) { play(b, 'splat', 500); startleNeighbours(b); }
+    else cheer(b);
+  };
+  b.addEventListener('pointermove', move);
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+}
+
+function startleNeighbours(b) {
+  const x = parseFloat(b.style.left), y = parseFloat(b.style.top);
+  for (const o of document.querySelectorAll('.blob')) {
+    if (o === b || o.classList.contains('held')) continue;
+    if (Math.hypot(parseFloat(o.style.left) - x, parseFloat(o.style.top) - y) < 200) play(o, 'startle', 450);
+  }
+}
+
 function cheer(b) {
-  b.classList.remove('happy');
-  void b.offsetWidth; // restart the jump animation
-  b.classList.add('happy');
-  clearTimeout(b.t);
-  b.t = setTimeout(() => b.classList.remove('happy'), 900);
+  play(b, 'happy', 900);
   for (let i = 0; i < 4; i++) {
     const h = document.createElement('div');
     h.className = 'heart';
@@ -79,6 +156,7 @@ function cheer(b) {
     h.style.color = getComputedStyle(b).getPropertyValue('--c');
     h.style.left = parseFloat(b.style.left) - 10 + 'px';
     h.style.top = parseFloat(b.style.top) - 60 + 'px';
+    h.style.zIndex = topZ + 1;
     h.style.setProperty('--x', (Math.random() * 80 - 40) + 'px');
     document.body.appendChild(h);
     h.addEventListener('animationend', () => h.remove());
@@ -87,16 +165,28 @@ function cheer(b) {
 
 document.addEventListener('click', e => makeBlob(e.clientX, e.clientY));
 
-// Pupils follow the cursor
-document.addEventListener('mousemove', e => {
+// Pupils follow the mouse or finger
+const look = e => {
   for (const p of document.querySelectorAll('.pupil')) {
     const r = p.parentElement.getBoundingClientRect();
     const a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
     p.style.transform = `translate(${Math.cos(a) * 5}px, ${Math.sin(a) * 6}px)`;
   }
-});
+};
+document.addEventListener('pointermove', look);
+document.addEventListener('pointerdown', look);
+
+// Now and then a resting blob hops on its own
+setInterval(() => {
+  const idle = [...document.querySelectorAll('.blob:not(.held):not(.happy):not(.splat):not(.startle):not(.hop)')];
+  const b = idle[Math.floor(Math.random() * idle.length)];
+  if (!b) return;
+  b.style.setProperty('--tilt', (Math.random() * 16 - 8) + 'deg');
+  play(b, 'hop', 700);
+}, 1600);
 
 makeBlob(innerWidth / 2, innerHeight / 2);
+}
 </script>
 </body>
 </html>
